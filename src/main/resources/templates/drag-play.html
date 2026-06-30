@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag & Play - MusicPlatform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        /* === Drag & Play Page Specific Styles === */
+
+        .dragplay-hero {
+            padding: 60px 0 40px;
+            text-align: center;
+        }
+
+        .dragplay-hero h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), #1ed760);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .dragplay-hero p {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            max-width: 500px;
+            margin: 8px auto 0;
+        }
+
+        /* === Drop Zone === */
+        .drop-zone {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto 32px;
+            min-height: 320px;
+            border: 3px dashed var(--border-color);
+            border-radius: 24px;
+            background: rgba(24, 24, 24, 0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 40px 24px;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .drop-zone:hover {
+            border-color: rgba(29, 185, 84, 0.4);
+            background: rgba(29, 185, 84, 0.04);
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--primary);
+            background: rgba(29, 185, 84, 0.1);
+            transform: scale(1.01);
+            box-shadow: 0 0 40px rgba(29, 185, 84, 0.15);
+        }
+
+        .drop-zone.drag-over .drop-zone-icon {
+            transform: scale(1.15);
+        }
+
+        .drop-zone.has-file {
+            min-height: auto;
+            padding: 20px;
+            border-style: solid;
+            border-color: rgba(29, 185, 84, 0.3);
+        }
+
+        .drop-zone-icon {
+            font-size: 4rem;
+            color: var(--text-subdued);
+            margin-bottom: 16px;
+            transition: transform 0.3s;
+        }
+
+        .drop-zone.drag-over .drop-zone-icon {
+            color: var(--primary);
+        }
+
+        .drop-zone-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .drop-zone-hint {
+            font-size: 0.9rem;
+            color: var(--text-subdued);
+            margin-bottom: 16px;
+        }
+
+        .drop-zone-formats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .format-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(29, 185, 84, 0.1);
+            color: var(--primary);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .format-badge.video {
+            background: rgba(255, 164, 43, 0.12);
+            color: var(--warning);
+        }
+
+        /* === File Info Bar === */
+        .file-info-bar {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            margin-top: 12px;
+            width: 100%;
+            max-width: 720px;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.3s ease;
+        }
+
+        .file-info-bar.visible {
+            display: flex;
+        }
+
+        .file-info-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: rgba(29, 185, 84, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .file-info-icon.video {
+            background: rgba(255, 164, 43, 0.12);
+            color: var(--warning);
+        }
+
+        .file-info-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-info-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-info-meta {
+            font-size: 0.8rem;
+            color: var(--text-subdued);
+        }
+
+        .file-info-remove {
+            background: transparent;
+            border: none;
+            color: var(--text-subdued);
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.2rem;
+        }
+
+        .file-info-remove:hover {
+            color: var(--danger);
+            background: rgba(233, 20, 41, 0.1);
+        }
+
+        /* === Now Playing Visualizer === */
+        .now-playing-area {
+            display: none;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto 40px;
+            animation: slideUp 0.4s ease;
+        }
+
+        .now-playing-area.visible {
+            display: block;
+        }
+
+        .now-playing-container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Audio visualization */
+        .audio-viz-wrapper {
+            position: relative;
+            width: 100%;
+            height: 220px;
+            background: linear-gradient(135deg, #0a1628, #1a2a44);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .audio-viz-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .audio-viz-center {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #1ed760);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: #fff;
+            box-shadow: 0 8px 32px rgba(29, 185, 84, 0.3);
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .audio-viz-center.playing {
+            animation: spin 8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* === Now Playing Info Below Visualizer === */
+        .now-playing-info {
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .now-playing-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .now-playing-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .now-playing-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .now-playing-hint {
+            font-size: 0.85rem;
+            color: var(--text-subdued);
+            margin-top: 2px;
+        }
+
+        .now-playing-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-subdued);
+        }
+
+        .status-dot.playing {
+            background: var(--primary);
+            animation: pulse 1.2s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* === Empty state === */
+        .drag-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 80px 24px;
+            color: var(--text-subdued);
+        }
+
+        .drag-empty-state i {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .drag-empty-state p {
+            font-size: 1.1rem;
+        }
+
+        /* === Toast === */
+        .drop-toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .drop-toast {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 20px;
+            animation: slideIn 0.3s ease;
+            min-width: 260px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        .drop-toast.error {
+            border-left: 4px solid var(--danger);
+        }
+
+        .drop-toast.success {
+            border-left: 4px solid var(--primary);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @media (max-width: 768px) {
+            .drop-zone { min-height: 240px; padding: 24px 16px; border-radius: 16px; }
+            .drop-zone-icon { font-size: 3rem; }
+            .drop-zone-title { font-size: 1.1rem; }
+            .dragplay-hero h1 { font-size: 1.6rem; }
+            .dragplay-hero p { font-size: 0.95rem; }
+            .audio-viz-wrapper { height: 180px; }
+            .audio-viz-center { width: 76px; height: 76px; font-size: 2.2rem; }
+            .now-playing-info { padding: 16px; flex-direction: column; align-items: flex-start; gap: 8px; }
+        }
+
+        @media (max-width: 480px) {
+            .format-badge { font-size: 0.7rem; padding: 3px 10px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="bi bi-music-note-beamed"></i> <span data-i18n="app.name">MusicPlatform</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/" data-i18n="nav.home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/library" data-i18n="nav.library">Library</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/recommendations" data-i18n="nav.recommend">Recommend</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/favorites" data-i18n="nav.favorites">Favorites</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/convert" data-i18n="nav.convert">NCM Convert</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/drag-play">🎵 Drag & Play</a></li>
+                </ul>
+                <div id="auth-links" class="d-none"><a href="/login" class="btn btn-outline-light btn-sm" data-i18n="nav.login">Login</a></div>
+                <div id="user-menu" class="d-flex align-items-center gap-3">
+                    <a href="/dashboard" class="text-decoration-none text-light"><i class="bi bi-person-circle me-1"></i><span id="username-display">User</span></a>
+                    <a href="/playlist" class="btn btn-outline-light btn-sm" data-i18n="nav.playlists">My Playlists</a>
+                    <button id="logout-btn" class="btn btn-sm text-secondary" data-i18n="nav.logout">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="dragplay-hero">
+        <div class="container">
+            <h1><i class="bi bi-arrow-down-up me-2"></i>Drag & Play</h1>
+            <p>Drop any audio or video file from your computer — plays instantly in the bottom player bar.</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Drop Zone -->
+        <div id="dropZone" class="drop-zone">
+            <div id="dropZoneContent">
+                <div class="drop-zone-icon"><i class="bi bi-cloud-arrow-down-fill"></i></div>
+                <div class="drop-zone-title">Drag & drop media files here</div>
+                <div class="drop-zone-hint">or click to browse files</div>
+                <div class="drop-zone-formats">
+                    <span class="format-badge">MP3</span>
+                    <span class="format-badge">WAV</span>
+                    <span class="format-badge">OGG</span>
+                    <span class="format-badge">AAC</span>
+                    <span class="format-badge">FLAC</span>
+                    <span class="format-badge video">MP4</span>
+                    <span class="format-badge video">WebM</span>
+                    <span class="format-badge video">AVI</span>
+                </div>
+            </div>
+            <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.wav,.ogg,.aac,.flac,.mp4,.webm,.avi" style="display:none">
+        </div>
+
+        <!-- File Info Bar -->
+        <div id="fileInfoBar" class="file-info-bar">
+            <div id="fileInfoIcon" class="file-info-icon"><i class="bi bi-music-note"></i></div>
+            <div class="file-info-details">
+                <div id="fileInfoName" class="file-info-name">filename.mp3</div>
+                <div id="fileInfoMeta" class="file-info-meta">3.2 MB</div>
+            </div>
+            <button class="file-info-remove" onclick="resetDropZone()" title="Remove file"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <!-- Now Playing Visualizer Area -->
+        <div id="nowPlayingArea" class="now-playing-area">
+            <div class="now-playing-container">
+                <!-- Audio Visualizer -->
+                <div class="audio-viz-wrapper">
+                    <canvas id="vizCanvas" class="audio-viz-canvas" width="720" height="220"></canvas>
+                    <div id="vizCenter" class="audio-viz-center">
+                        <i class="bi bi-music-note-beamed"></i>
+                    </div>
+                </div>
+                <!-- Info -->
+                <div class="now-playing-info">
+                    <div class="now-playing-details">
+                        <div class="now-playing-label">Now Playing</div>
+                        <div class="now-playing-title" id="nowPlayingTitle">Local Audio</div>
+                        <div class="now-playing-hint" id="nowPlayingHint">Playing in the bottom player bar</div>
+                    </div>
+                    <div class="now-playing-status">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span id="statusText">Ready</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="dragEmptyState" class="drag-empty-state">
+            <i class="bi bi-music-note-beamed"></i>
+            <p>Drop a file above to start playing</p>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="dropToastContainer" class="drop-toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/player.js"></script>
+    <script>
+        // === Drag & Drop → Bottom Player Bar ===
+
+        const SUPPORTED_AUDIO = ['mp3', 'wav', 'ogg', 'aac', 'flac', 'm4a', 'opus', 'webm'];
+        const SUPPORTED_VIDEO = ['mp4', 'webm', 'avi', 'mov', 'mkv', 'm4v'];
+        const SUPPORTED_FORMATS = [...SUPPORTED_AUDIO, ...SUPPORTED_VIDEO];
+        const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
+
+        // DOM refs
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfoBar = document.getElementById('fileInfoBar');
+        const fileInfoIcon = document.getElementById('fileInfoIcon');
+        const fileInfoName = document.getElementById('fileInfoName');
+        const fileInfoMeta = document.getElementById('fileInfoMeta');
+        const nowPlayingArea = document.getElementById('nowPlayingArea');
+        const dragEmptyState = document.getElementById('dragEmptyState');
+        const vizCanvas = document.getElementById('vizCanvas');
+        const vizCtx = vizCanvas.getContext('2d');
+        const vizCenter = document.getElementById('vizCenter');
+        const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+        const nowPlayingHint = document.getElementById('nowPlayingHint');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+
+        let vizAnimId = null;
+        let hasActiveFile = false;
+
+        // === Drop Zone Events ===
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            document.addEventListener(evt, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        dropZone.addEventListener('dragenter', function() { this.classList.add('drag-over'); });
+        dropZone.addEventListener('dragover', function() { this.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', function(e) {
+            if (!this.contains(e.relatedTarget)) this.classList.remove('drag-over');
+        });
+        dropZone.addEventListener('drop', function(e) {
+            this.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+        });
+        dropZone.addEventListener('click', function() { if (!hasActiveFile) fileInput.click(); });
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) handleFile(this.files[0]);
+        });
+
+        // === File Handling ===
+
+        function handleFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            if (!SUPPORTED_FORMATS.includes(ext)) {
+                showDropToast('Unsupported format: .' + ext, 'error');
+                return;
+            }
+            if (file.size > MAX_FILE_SIZE) {
+                showDropToast('File too large (max 500 MB)', 'error');
+                return;
+            }
+
+            hasActiveFile = true;
+            const isVideo = SUPPORTED_VIDEO.includes(ext);
+
+            // Update UI
+            fileInfoName.textContent = file.name;
+            fileInfoMeta.textContent = formatFileSize(file.size);
+            fileInfoIcon.innerHTML = '<i class="bi ' + (isVideo ? 'bi-film' : 'bi-music-note') + '"></i>';
+            fileInfoIcon.className = 'file-info-icon' + (isVideo ? ' video' : '');
+            dropZone.classList.add('has-file');
+            dropZone.querySelector('#dropZoneContent').style.display = 'none';
+            fileInfoBar.classList.add('visible');
+            dragEmptyState.style.display = 'none';
+
+            // Show now playing area
+            nowPlayingArea.classList.add('visible');
+            nowPlayingTitle.textContent = file.name.replace(/\.[^.]+$/, '');
+            nowPlayingHint.textContent = isVideo ? 'Video file — use the bottom player controls' : 'Audio file — use the bottom player controls';
+            statusDot.className = 'status-dot';
+            statusText.textContent = 'Loading...';
+
+            // Start visualization placeholder
+            startVizAnimation();
+
+            // Play via bottom Player bar!
+            if (typeof Player !== 'undefined' && Player.playLocalFile) {
+                Player.playLocalFile(file);
+            } else {
+                showDropToast('Player not available', 'error');
+            }
+        }
+
+        function resetDropZone() {
+            hasActiveFile = false;
+            dropZone.classList.remove('has-file');
+            dropZone.querySelector('#dropZoneContent').style.display = '';
+            fileInfoBar.classList.remove('visible');
+            nowPlayingArea.classList.remove('visible');
+            dragEmptyState.style.display = '';
+            statusDot.className = 'status-dot';
+            statusText.textContent = 'Ready';
+            stopVizAnimation();
+            fileInput.value = '';
+            vizCenter.classList.remove('playing');
+        }
+
+        // === Visualization (reads from Player's AnalyserNode) ===
+
+        function startVizAnimation() {
+            stopVizAnimation();
+            const canvas = vizCanvas;
+            const ctx = vizCtx;
+            const W = canvas.width;
+            const H = canvas.height;
+            const barCount = 72;
+            const barWidth = (W - 40) / barCount;
+            const centerX = W / 2;
+
+            function draw() {
+                vizAnimId = requestAnimationFrame(draw);
+
+                // Clear
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = 'rgba(10, 22, 40, 0.15)';
+                ctx.fillRect(0, 0, W, H);
+
+                // Get frequency data from Player's analyser
+                const analyser = Player.getAnalyserNode ? Player.getAnalyserNode() : null;
+                const playing = Player.isCurrentlyPlaying ? Player.isCurrentlyPlaying() : false;
+
+                let dataArray = null;
+                if (analyser) {
+                    const bufferLength = analyser.frequencyBinCount;
+                    dataArray = new Uint8Array(bufferLength);
+                    analyser.getByteFrequencyData(dataArray);
+                }
+
+                // Draw bars symmetrically from center
+                for (let i = 0; i < barCount; i++) {
+                    let val = 4;
+                    if (dataArray) {
+                        const idx = Math.floor(i * dataArray.length / barCount);
+                        val = (dataArray[idx] / 255) * (H - 40);
+                    } else if (playing) {
+                        // Fallback: random animation when playing but no analyser
+                        val = 4 + Math.random() * (H - 60);
+                    }
+
+                    val = Math.max(4, val);
+                    const barH = Math.min(val, H - 20);
+
+                    // Mirror: draw left and right
+                    const x1 = centerX - (i + 1) * barWidth - 2;
+                    const x2 = centerX + i * barWidth + 2;
+
+                    const hue = 140 + (i / barCount) * 30;
+                    const opacity = 0.4 + (barH / (H - 20)) * 0.6;
+
+                    ctx.fillStyle = `hsla(${hue}, 80%, 55%, ${opacity})`;
+                    ctx.beginPath();
+                    ctx.roundRect(x1, H - 10 - barH, barWidth - 2, barH, [2, 2, 0, 0]);
+                    ctx.fill();
+
+                    ctx.fillStyle = `hsla(${hue + 10}, 75%, 50%, ${opacity * 0.7})`;
+                    ctx.beginPath();
+                    ctx.roundRect(x2, H - 10 - barH, barWidth - 2, barH, [2, 2, 0, 0]);
+                    ctx.fill();
+                }
+
+                // Update status
+                if (playing && statusDot) {
+                    statusDot.className = 'status-dot playing';
+                    statusText.textContent = 'Playing';
+                    vizCenter.classList.add('playing');
+                } else if (!playing && hasActiveFile) {
+                    statusDot.className = 'status-dot';
+                    statusText.textContent = 'Paused';
+                    vizCenter.classList.remove('playing');
+                }
+            }
+            draw();
+        }
+
+        function stopVizAnimation() {
+            if (vizAnimId) { cancelAnimationFrame(vizAnimId); vizAnimId = null; }
+            const ctx = vizCtx;
+            if (ctx && vizCanvas) {
+                ctx.clearRect(0, 0, vizCanvas.width, vizCanvas.height);
+            }
+            vizCenter.classList.remove('playing');
+        }
+
+        // Register callback for when Player starts a local file
+        if (typeof Player !== 'undefined' && Player.setOnLocalFilePlay) {
+            Player.setOnLocalFilePlay(function(song, file) {
+                hasActiveFile = true;
+                const isVideo = song._isVideo;
+                // Update UI
+                fileInfoName.textContent = song._fileName || file.name;
+                fileInfoMeta.textContent = formatFileSize(song._fileSize || file.size);
+                fileInfoIcon.innerHTML = '<i class="bi ' + (isVideo ? 'bi-film' : 'bi-music-note') + '"></i>';
+                fileInfoIcon.className = 'file-info-icon' + (isVideo ? ' video' : '');
+                dropZone.classList.add('has-file');
+                dropZone.querySelector('#dropZoneContent').style.display = 'none';
+                fileInfoBar.classList.add('visible');
+                dragEmptyState.style.display = 'none';
+                nowPlayingArea.classList.add('visible');
+                nowPlayingTitle.textContent = song.title || file.name.replace(/\.[^.]+$/, '');
+                nowPlayingHint.textContent = isVideo ? 'Video file — use the bottom player controls' : 'Audio file — use the bottom player controls';
+                statusDot.className = 'status-dot playing';
+                statusText.textContent = 'Playing';
+                startVizAnimation();
+            });
+        }
+
+        // === Helpers ===
+
+        function showDropToast(message, type) {
+            const container = document.getElementById('dropToastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'drop-toast ' + type;
+            const icon = type === 'error' ? 'bi-exclamation-circle-fill' : 'bi-check-circle-fill';
+            const color = type === 'error' ? 'var(--danger)' : 'var(--primary)';
+            toast.innerHTML = `<i class="bi ${icon}" style="color:${color};font-size:1.2rem"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Canvas roundRect polyfill for older browsers
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, radii) {
+                const r = Array.isArray(radii) ? radii : [radii, radii, radii, radii];
+                const [tl, tr, br, bl] = r.map(v => Math.min(v || 0, Math.min(w, h) / 2));
+                this.moveTo(x + tl, y);
+                this.lineTo(x + w - tr, y);
+                this.quadraticCurveTo(x + w, y, x + w, y + tr);
+                this.lineTo(x + w, y + h - br);
+                this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+                this.lineTo(x + bl, y + h);
+                this.quadraticCurveTo(x, y + h, x, y + h - bl);
+                this.lineTo(x, y + tl);
+                this.quadraticCurveTo(x, y, x + tl, y);
+                this.closePath();
+                return this;
+            };
+        }
+
+        // DOM init
+        document.addEventListener('DOMContentLoaded', function() {
+            const authLinks = document.getElementById('auth-links');
+            const userMenu = document.getElementById('user-menu');
+            if (authLinks && userMenu) {
+                if (isAuthenticated()) {
+                    authLinks.style.display = 'none';
+                    userMenu.style.display = 'flex';
+                    const el = document.getElementById('username-display');
+                    if (el) el.textContent = getUsername();
+                } else {
+                    authLinks.style.display = 'flex';
+                    userMenu.style.display = 'none';
+                }
+            }
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    removeToken();
+                    setTimeout(() => window.location.href = '/', 500);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

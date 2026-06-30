@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="recommend.title">Recommendations</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="bi bi-music-note-beamed"></i> <span data-i18n="app.name">MusicPlatform</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/" data-i18n="nav.home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/library" data-i18n="nav.library">Library</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/recommendations" data-i18n="nav.recommend">Recommend</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/convert" data-i18n="nav.convert">NCM Convert</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/drag-play">🎵 Drag & Play</a></li>
+                </ul>
+                <div id="auth-links" class="d-none"><a href="/login" class="btn btn-outline-light btn-sm" data-i18n="nav.login">Login</a></div>
+                <div id="user-menu" class="d-flex align-items-center gap-3">
+                    <a href="/dashboard" class="text-decoration-none text-light"><i class="bi bi-person-circle me-1"></i><span id="username-display">User</span></a>
+                    <a href="/playlist" class="btn btn-outline-light btn-sm" data-i18n="nav.playlists">My Playlists</a>
+                    <button id="logout-btn" class="btn btn-sm text-secondary" data-i18n="nav.logout">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="section-title mb-0">
+                <i class="bi bi-stars" style="color:var(--primary)"></i>
+                <span data-i18n="recommend.title">Personalized Recommendations</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-light btn-sm" onclick="openPreferenceModal()">
+                    <i class="bi bi-pencil me-1"></i><span data-i18n="recommend.pref.title">Preferences</span>
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="refreshRecommendations()">
+                    <i class="bi bi-arrow-repeat"></i> <span data-i18n="recommend.refresh">Refresh</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="recommendation-container">
+            <div id="categorized-recs" class="text-center py-4"><div class="spinner mx-auto"></div></div>
+        </div>
+    </div>
+
+    <!-- Preference Questionnaire Modal -->
+    <div class="modal fade preference-modal" id="preferenceModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="bi bi-music-note-list me-2" style="color:var(--primary)"></i>
+                        <span data-i18n="recommend.pref.title">Music Preference Quiz</span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p data-i18n="recommend.pref.desc">Help us understand your taste for better recommendations!</p>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" data-i18n="recommend.pref.genre">Preferred Music Genres</label>
+                        <div class="preference-tags" id="genre-tags">
+                            <span class="pref-tag" data-value="Pop" data-i18n="genre.pop">Pop</span>
+                            <span class="pref-tag" data-value="Rock" data-i18n="genre.rock">Rock</span>
+                            <span class="pref-tag" data-value="Hip-Hop" data-i18n="genre.hiphop">Hip-Hop</span>
+                            <span class="pref-tag" data-value="R&B">R&amp;B</span>
+                            <span class="pref-tag" data-value="Jazz" data-i18n="genre.jazz">Jazz</span>
+                            <span class="pref-tag" data-value="Electronic" data-i18n="genre.electronic">Electronic</span>
+                            <span class="pref-tag" data-value="Classical" data-i18n="genre.classical">Classical</span>
+                            <span class="pref-tag" data-value="Folk" data-i18n="genre.folk">Folk</span>
+                            <span class="pref-tag" data-value="Country" data-i18n="genre.country">Country</span>
+                            <span class="pref-tag" data-value="Soul" data-i18n="genre.soul">Soul</span>
+                            <span class="pref-tag" data-value="Funk" data-i18n="genre.funk">Funk</span>
+                            <span class="pref-tag" data-value="Reggae" data-i18n="genre.reggae">Reggae</span>
+                            <span class="pref-tag" data-value="Alternative" data-i18n="genre.alternative">Alternative</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" data-i18n="recommend.pref.artist">Favorite Artists</label>
+                        <input type="text" class="form-control" id="fav-artists" placeholder="e.g., Michael Jackson, Kanye West, Billie Eilish">
+                        <small class="text-secondary">Separate with commas</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" data-i18n="recommend.pref.scene">Listening Scenes</label>
+                        <div class="preference-tags" id="scene-tags">
+                            <span class="pref-tag" data-value="Morning Commute" data-i18n="scene.morning">Morning Commute</span>
+                            <span class="pref-tag" data-value="Afternoon Work" data-i18n="scene.afternoon">Afternoon Work</span>
+                            <span class="pref-tag" data-value="Evening Relax" data-i18n="scene.evening">Evening Relax</span>
+                            <span class="pref-tag" data-value="Late Night" data-i18n="scene.night">Late Night</span>
+                            <span class="pref-tag" data-value="Exercise" data-i18n="scene.exercise">Exercise</span>
+                            <span class="pref-tag" data-value="Party" data-i18n="scene.party">Party</span>
+                            <span class="pref-tag" data-value="Deep Focus" data-i18n="scene.focus">Deep Focus</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button class="btn btn-outline-light btn-sm" data-bs-dismiss="modal" data-i18n="recommend.pref.skip">Skip</button>
+                    <button class="btn btn-primary" onclick="savePreferences()" data-i18n="recommend.pref.submit">Save Preferences</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/player.js"></script>
+    <script>
+        // Preference tags toggle
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('pref-tag')) {
+                e.target.classList.toggle('selected');
+            }
+        });
+
+        // Save preferences
+        async function savePreferences() {
+            const genres = Array.from(document.querySelectorAll('#genre-tags .pref-tag.selected'))
+                .map(el => el.dataset.value);
+            const artistsStr = document.getElementById('fav-artists').value;
+            const artists = artistsStr ? artistsStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+            const scenes = Array.from(document.querySelectorAll('#scene-tags .pref-tag.selected'))
+                .map(el => el.dataset.value);
+
+            try {
+                await apiFetch('/api/preferences', {
+                    method: 'POST',
+                    body: { genres, artists, scenes }
+                });
+                showToast('Preferences saved!');
+                bootstrap.Modal.getInstance(document.getElementById('preferenceModal')).hide();
+                loadCategorizedRecommendations();
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        }
+
+        async function loadCategorizedRecommendations() {
+            try {
+                const res = await apiFetch('/api/recommendations/categorized');
+                const container = document.getElementById('categorized-recs');
+                const data = res.data || {};
+
+                const entries = Object.entries(data);
+                if (entries.length === 0) {
+                    container.innerHTML = `<div class="text-secondary py-4 text-center" data-i18n="recommend.empty">No recommendations yet. Listen to some songs first!</div>`;
+                    I18n.applyTranslations();
+                    return;
+                }
+
+                container.innerHTML = entries.map(([category, songs]) =>
+                    renderCategorySection(category, songs)
+                ).join('');
+
+                // Apply i18n to category titles
+                I18n.applyTranslations();
+            } catch (e) {
+                if (!isAuthenticated()) {
+                    window.location.href = '/login';
+                    return;
+                }
+                document.getElementById('categorized-recs').innerHTML =
+                    `<div class="text-danger py-4 text-center">${e.message}</div>`;
+            }
+        }
+
+        async function refreshRecommendations() {
+            if (!requireAuth()) return;
+            await loadCategorizedRecommendations();
+        }
+
+        // Show preference modal after first load if no preferences
+        async function checkPreferences() {
+            try {
+                const res = await apiFetch('/api/preferences/status');
+                if (res.data && !res.data.hasPreferences) {
+                    setTimeout(() => openPreferenceModal(), 1000);
+                }
+            } catch (e) {
+                // Ignore
+            }
+        }
+
+        function openPreferenceModal() {
+            const modal = new bootstrap.Modal(document.getElementById('preferenceModal'));
+            modal.show();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!requireAuth()) return;
+            loadCategorizedRecommendations();
+            checkPreferences();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="convert.title">NCM to MP3 Converter - MusicPlatform</title>
+    <meta name="description" content="在线将NCM网易云音乐文件转换为MP3/FLAC格式。免费，无需注册。批量转换，保留元数据和专辑封面。无需安装，浏览器中快速安全转换。">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="NCM to MP3 Converter - MusicPlatform" />
+    <meta property="og:description" content="在线将NCM网易云音乐文件转换为MP3/FLAC格式。批量转换，保留元数据。" />
+    <meta property="og:type" content="website" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/convert.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="bi bi-music-note-beamed"></i> <span data-i18n="app.name">MusicPlatform</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="/" data-i18n="nav.home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/library" data-i18n="nav.library">Library</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/recommendations" data-i18n="nav.recommend">Recommend</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/favorites" data-i18n="nav.favorites">Favorites</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/convert" data-i18n="nav.convert">NCM Convert</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/drag-play">🎵 Drag & Play</a></li>
+                </ul>
+                <div id="auth-links" class="d-flex gap-2 align-items-center">
+                    <a href="/login" class="btn btn-outline-light btn-sm" data-i18n="nav.login">Login</a>
+                    <a href="/register" class="btn btn-primary btn-sm" data-i18n="nav.signup">Sign Up</a>
+                </div>
+                <div id="user-menu" class="d-none align-items-center gap-3">
+                    <a href="/dashboard" class="text-decoration-none text-light"><i class="bi bi-person-circle me-1"></i><span id="username-display">User</span></a>
+                    <a href="/playlist" class="btn btn-outline-light btn-sm" data-i18n="nav.playlists">My Playlists</a>
+                    <button id="logout-btn" class="btn btn-sm text-secondary" data-i18n="nav.logout">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="convert-hero">
+        <div class="container text-center">
+            <div class="convert-hero-badge">
+                <span class="badge bg-dark bg-opacity-50 px-3 py-2 rounded-pill">
+                    <i class="bi bi-shield-check text-success me-1"></i> Free &amp; Secure
+                </span>
+            </div>
+            <h1 class="convert-hero-title">
+                <i class="bi bi-arrow-repeat text-success"></i>
+                <span data-i18n="convert.title">NCM to MP3 Converter</span>
+            </h1>
+            <p class="convert-hero-desc" data-i18n="convert.upload.desc">
+                Convert NetEase Cloud Music (.ncm) files to standard <strong>MP3</strong> / <strong>FLAC</strong> format.<br>
+                Batch conversion supported. Metadata &amp; album art preserved. 100% free.
+            </p>
+            <div class="convert-hero-stats d-flex justify-content-center gap-4 flex-wrap mt-3">
+                <div class="text-center">
+                    <div class="stat-num">✓</div>
+                    <small class="text-secondary">Lossless Quality</small>
+                </div>
+                <div class="text-center">
+                    <div class="stat-num">∞</div>
+                    <small class="text-secondary">Unlimited Files</small>
+                </div>
+                <div class="text-center">
+                    <div class="stat-num">🔒</div>
+                    <small class="text-secondary">Local Processing</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Converter -->
+    <section class="container py-4">
+        <div class="row g-4">
+            <!-- Left: Upload & Convert -->
+            <div class="col-lg-8">
+                <!-- Upload Area -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="convert-step">1</div>
+                            <div>
+                                <h5 class="mb-0 fw-bold" data-i18n="convert.upload.title">Upload NCM Files</h5>
+                                <small class="text-secondary">Select one or more .ncm files</small>
+                            </div>
+                        </div>
+
+                        <div class="upload-zone convert-upload-zone" id="upload-zone"
+                             onclick="document.getElementById('file-input').click()"
+                             ondragover="handleDragOver(event)"
+                             ondragleave="handleDragLeave(event)"
+                             ondrop="handleDrop(event)">
+                            <div class="upload-zone-icon">
+                                <i class="bi bi-cloud-arrow-up-fill"></i>
+                            </div>
+                            <h5 data-i18n="convert.upload.zone">Drag &amp; drop NCM files here</h5>
+                            <p data-i18n="convert.upload.click">or click to browse files</p>
+                            <div class="upload-formats mt-2">
+                                <span class="badge bg-dark me-1">.ncm</span>
+                                <span class="badge bg-dark me-1">→</span>
+                                <span class="badge bg-success me-1">.mp3</span>
+                                <span class="badge bg-success">.flac</span>
+                            </div>
+                            <input type="file" id="file-input" class="d-none" accept=".ncm" multiple onchange="handleFileSelect(this)">
+                        </div>
+
+                        <!-- Selected Files Preview -->
+                        <div id="file-section" class="d-none mt-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span id="file-info" class="fw-bold">0 file(s) selected</span>
+                                <button class="btn btn-sm btn-outline-danger" onclick="clearFiles()">
+                                    <i class="bi bi-trash me-1"></i>Clear All
+                                </button>
+                            </div>
+                            <div id="file-list" class="convert-file-list"></div>
+                        </div>
+
+                        <!-- Convert Step -->
+                        <div class="d-flex align-items-center gap-3 mt-4 mb-3">
+                            <div class="convert-step">2</div>
+                            <div>
+                                <h5 class="mb-0 fw-bold" data-i18n="convert.btn">Convert to MP3 / FLAC</h5>
+                                <small class="text-secondary">Choose output format and start conversion</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-3 align-items-center flex-wrap">
+                            <div class="btn-group convert-format-group" role="group">
+                                <input type="radio" class="btn-check" name="outputFormat" id="format-mp3" value="mp3" checked>
+                                <label class="btn btn-outline-success" for="format-mp3">
+                                    <i class="bi bi-file-earmark-music me-1"></i>MP3
+                                    <small class="d-block text-secondary" style="font-size:10px">Universal</small>
+                                </label>
+                                <input type="radio" class="btn-check" name="outputFormat" id="format-flac" value="flac">
+                                <label class="btn btn-outline-success" for="format-flac">
+                                    <i class="bi bi-file-earmark-music me-1"></i>FLAC
+                                    <small class="d-block text-secondary" style="font-size:10px">Lossless</small>
+                                </label>
+                            </div>
+
+                            <button id="convert-btn" class="btn btn-lg btn-success px-5" onclick="startConversion()" disabled>
+                                <i class="bi bi-arrow-repeat me-2"></i>
+                                <span data-i18n="convert.btn">Convert All</span>
+                            </button>
+                        </div>
+
+                        <!-- Progress -->
+                        <div id="convert-progress" class="d-none mt-4">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span id="progress-text" class="text-secondary">Processing...</span>
+                                <span id="progress-percent" class="fw-bold text-success">0%</span>
+                            </div>
+                            <div class="progress convert-progress-bar">
+                                <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width:0%"></div>
+                            </div>
+                            <p class="text-secondary small mt-1" data-i18n="convert.processing">Your files are being converted. Please wait...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div id="convert-results-section" class="d-none mt-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <div class="convert-step convert-step-done">3</div>
+                                <div>
+                                    <h5 class="mb-0 fw-bold text-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        <span id="result-title">Conversion Complete</span>
+                                    </h5>
+                                    <small id="result-summary" class="text-secondary">0 files converted successfully</small>
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="clearResults()">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <div id="convert-results" class="convert-results-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Info Panel -->
+            <div class="col-lg-4">
+                <!-- How it works -->
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="bi bi-gear me-2 text-success"></i>How It Works
+                        </h5>
+                        <div class="d-flex gap-3 mb-3">
+                            <div class="how-step-circle">1</div>
+                            <div>
+                                <strong>Upload</strong>
+                                <small class="d-block text-secondary">Select your .ncm files</small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3 mb-3">
+                            <div class="how-step-circle">2</div>
+                            <div>
+                                <strong>Convert</strong>
+                                <small class="d-block text-secondary">Decrypt &amp; convert to MP3/FLAC</small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <div class="how-step-circle">3</div>
+                            <div>
+                                <strong>Download</strong>
+                                <small class="d-block text-secondary">Save converted files</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Features -->
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="bi bi-stars me-2 text-success"></i>Features
+                        </h5>
+                        <ul class="list-unstyled mb-0 convert-features">
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>NCM → MP3 / FLAC</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Lossless quality preserved</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Batch conversion supported</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Original metadata retained</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>Album cover art extracted</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>100% local processing</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>No file size limit</li>
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i>No registration required</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Supported Formats -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="bi bi-file-earmark-music me-2 text-success"></i>Supported Formats
+                        </h5>
+                        <div class="mb-3">
+                            <strong class="text-danger small">INPUT</strong>
+                            <div class="mt-1">
+                                <span class="badge bg-danger me-1">.ncm</span>
+                                <span class="badge bg-secondary me-1">.kgm</span>
+                                <span class="badge bg-secondary">.kwm</span>
+                            </div>
+                        </div>
+                        <div>
+                            <strong class="text-success small">OUTPUT</strong>
+                            <div class="mt-1">
+                                <span class="badge bg-success me-1">.mp3</span>
+                                <span class="badge bg-success">.flac</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/player.js"></script>
+    <script src="/js/ncm-convert.js"></script>
+</body>
+</html>
